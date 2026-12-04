@@ -1,0 +1,19 @@
+{
+  "ID": "856EFC6F675247808AE4594EC97EA196",
+  "ActionKeywords": [
+    "*",
+    "find",
+    "dp",
+    "bookmark",
+    "clip",
+    "calc"
+  ],
+  "Name": "ppTools",
+  "Description": "文件、浏览器书签、剪贴板与多行计算",
+  "Author": "ppTools",
+  "Version": "0.1.0",
+  "Language": "csharp",
+  "Website": "",
+  "IcoPath": "icon.png",
+  "ExecuteFileName": "ppTools.dll"
+}
