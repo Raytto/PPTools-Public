@@ -36,5 +36,28 @@ if ($Install) {
     foreach ($name in 'ppTools.dll','ppTools.Everything64.dll','plugin.json','icon.png') {
         Copy-Item -LiteralPath (Join-Path $out $name) -Destination (Join-Path $target $name) -Force
     }
+    $calculatorDir = Join-Path $flow 'UserData\Settings\Plugins\Flow.Launcher.Plugin.Calculator'
+    $settingsPath = Join-Path $calculatorDir 'Settings.json'
+    $settings = if (Test-Path -LiteralPath $settingsPath) {
+        Get-Content -LiteralPath $settingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    } else {
+        [pscustomobject]@{}
+    }
+    if ($settings -isnot [pscustomobject]) { throw "Expected a JSON object in $settingsPath" }
+    if ($settings.UseThousandsSeparator -isnot [bool] -or $settings.UseThousandsSeparator) {
+        $settings | Add-Member -NotePropertyName UseThousandsSeparator -NotePropertyValue $false -Force
+        New-Item -ItemType Directory -Force $calculatorDir | Out-Null
+        $tempPath = Join-Path $calculatorDir ([IO.Path]::GetRandomFileName())
+        try {
+            [IO.File]::WriteAllText($tempPath, ($settings | ConvertTo-Json -Depth 100))
+            if ([IO.File]::Exists($settingsPath)) {
+                [IO.File]::Replace($tempPath, $settingsPath, [System.Management.Automation.Language.NullString]::Value)
+            } else {
+                [IO.File]::Move($tempPath, $settingsPath)
+            }
+        } finally {
+            [IO.File]::Delete($tempPath)
+        }
+    }
     Write-Output $target
 }
