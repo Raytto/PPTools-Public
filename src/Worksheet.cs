@@ -81,8 +81,8 @@ internal sealed class Worksheet : Window {
         catch(System.Runtime.InteropServices.ExternalException){help.Text="系统剪贴板正忙，请再按一次 Ctrl+C";}
     }
     internal Worksheet(){
-        Title="计算器";var area=SystemParameters.WorkArea;Width=Math.Min(1020,area.Width*.94);Height=Math.Min(660,area.Height*.9);MinWidth=Math.Min(510,Width);MinHeight=Math.Min(280,Height);WindowStartupLocation=WindowStartupLocation.CenterScreen;
-        Background=Manager.Color("#F4F7F8");Foreground=Manager.Color("#193940");
+        PanelLook.Apply(this);Title="计算器";var area=SystemParameters.WorkArea;Width=Math.Min(1020,area.Width*.94);Height=Math.Min(660,area.Height*.9);MinWidth=Math.Min(510,Width);MinHeight=Math.Min(280,Height);WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        Background=Manager.Color("#F3F7F6");Foreground=Manager.Color("#193940");
         var outer=new DockPanel{Margin=new Thickness(26,20,26,16)};
         var top=new DockPanel{Margin=new Thickness(0,0,0,12)};
         var add=new Button{Content="添加一行",Padding=new Thickness(10,4,10,4)};add.Click+=(a,b)=>Add("").Focus();
@@ -125,7 +125,10 @@ internal sealed class Worksheet : Window {
         row.PreviewMouseDown+=(s,e)=>{SelectRow(index);if(e.OriginalSource==row||e.OriginalSource==label)input.Focus();};
         row.Children.Add(label);row.Children.Add(input);row.Children.Add(output);
         Grid.SetColumn(input,1);Grid.SetColumn(output,2);
-        expressions.Add(input);sheet.Children.Add(row);
+        expressions.Add(input);
+        row.Margin=new Thickness(0);
+        var card=PanelLook.Card(this,row,new Thickness(4));
+        card.Margin=new Thickness(0,3,0,3);sheet.Children.Add(card);
         void Next(bool insert){
             if(insert && !double.TryParse(output.Text,NumberStyles.Float,CultureInfo.InvariantCulture,out _))return;
             var target=index+1<expressions.Count?expressions[index+1]:Add("");target.Focus();

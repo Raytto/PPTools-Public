@@ -20,6 +20,9 @@ if ($CompilerPath) {
     }
     $response = @('/nologo','/target:library','/nostdlib+','/langversion:latest','/platform:x64',('/out:"' + $out + '\ppTools.dll"')) + $refs
     $response += Get-ChildItem "$PSScriptRoot\src\*.cs" | ForEach-Object { '"' + $_.FullName + '"' }
+    foreach ($view in 'PanelTheme.xaml','ManagerView.xaml') {
+        $response += '/resource:"' + (Join-Path "$PSScriptRoot\src" $view) + '",' + $view
+    }
     $rsp = Join-Path $out 'build.rsp'
     [IO.File]::WriteAllLines($rsp,[string[]]$response)
     dotnet $compiler "@$rsp"
