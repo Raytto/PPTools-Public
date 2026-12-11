@@ -50,6 +50,16 @@ public sealed class SpaceAcceptance : IAsyncPlugin {
                 await Task.Delay(450);
             }
             await Prepare("book");
+            // TextBoxAutomationPeer.SetValue uses a local value, including for identical text.
+            box.SetValue(TextBox.TextProperty, box.Text);
+            await Prepare("calc");
+            Check("programmatic query restores search binding",
+                box.Text == "calc" && box.GetBindingExpression(TextBox.TextProperty) != null);
+            box.SetValue(TextBox.TextProperty, box.Text);
+            await Press(35, 79); // End, without changing the text
+            Check("key release restores a detached query binding",
+                box.GetBindingExpression(TextBox.TextProperty) != null);
+            await Prepare("book");
             Check("highlighted bookmark suggestion", hint.Text.Equals("bookmark", StringComparison.OrdinalIgnoreCase));
             await Press(32, 57);
             Check("space enters bookmark", box.Text == "bookmark " && list.Items.Count > 0);

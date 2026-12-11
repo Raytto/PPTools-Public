@@ -15,6 +15,7 @@ public sealed class Main : IAsyncPlugin,IContextMenu,IDisposable {
     PluginInitContext ctx; readonly Bookmarks bookmarks=new Bookmarks();
     readonly AppCatalog apps=new AppCatalog();
     ClipboardHistory history; Worksheet worksheet;
+    QueryBindingRepair queryBindingRepair;
     SpaceCompletion spaceCompletion;
     LauncherFrame launcherFrame;
     volatile LauncherSettings config = new();
@@ -38,6 +39,7 @@ public sealed class Main : IAsyncPlugin,IContextMenu,IDisposable {
         history=new ClipboardHistory(Path.Combine(data,"Clipboard"),()=>days,Log);
         await Application.Current.Dispatcher.InvokeAsync(()=>{
             history.CaptureEnabled=config.On("clip"); history.Listen();
+            queryBindingRepair = new QueryBindingRepair(Application.Current);
             spaceCompletion = new SpaceCompletion(context);
             launcherFrame = new LauncherFrame();
         });
@@ -171,7 +173,7 @@ public sealed class Main : IAsyncPlugin,IContextMenu,IDisposable {
         return menu;
     }
     public void Dispose(){if(Application.Current!=null && !Application.Current.Dispatcher.HasShutdownStarted)Application.Current.Dispatcher.Invoke(()=>{
-        manager?.Close();clips?.Close();worksheet?.Close();launcherFrame?.Dispose();spaceCompletion?.Dispose();
+        manager?.Close();clips?.Close();worksheet?.Close();launcherFrame?.Dispose();spaceCompletion?.Dispose();queryBindingRepair?.Dispose();
         history?.Dispose();
     });}
 }}
