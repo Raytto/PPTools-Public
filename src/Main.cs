@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using Flow.Launcher.Plugin;
 
 namespace PpTools {
@@ -41,7 +42,7 @@ public sealed class Main : IAsyncPlugin,IContextMenu,IDisposable {
             history.CaptureEnabled=config.On("clip"); history.Listen();
             queryBindingRepair = new QueryBindingRepair(Application.Current);
             spaceCompletion = new SpaceCompletion(context);
-            launcherFrame = new LauncherFrame();
+            launcherFrame = new LauncherFrame(OpenSettings,LoadContextMenus,()=>ctx.API.HideMainWindow());
         });
     }
     void Log(string message,Exception e)=>ctx.API.LogException("ppTools",message,e);
@@ -66,6 +67,19 @@ public sealed class Main : IAsyncPlugin,IContextMenu,IDisposable {
         ctx.API.HideMainWindow();if(worksheet==null){worksheet=new Worksheet();worksheet.Closed+=(a,b)=>worksheet=null;}
         worksheet.Show();worksheet.Activate();return false;
     },100000);
+    void OpenSettings(Button anchor){
+        var query=(Application.Current.MainWindow.FindName("QueryTextBox") as TextBox)?.Text ?? "";
+        var key=query.TrimStart().Split(' ')[0];
+        if(!key.Equals("find",StringComparison.OrdinalIgnoreCase) && !key.Equals("dp",StringComparison.OrdinalIgnoreCase)){
+            OpenManager();return;
+        }
+        var sorting=new MenuItem{Header="排序方式"};
+        foreach(var field in FileSearch.Sorts.Keys)
+            sorting.Items.Add(SettingsGear.Choice(field,field==sort,()=>{Save(field,null);ctx.API.ReQuery();ctx.API.FocusQueryTextBox();}));
+        var manage=new MenuItem{Header="插件管理…"};
+        manage.Click+=(s,e)=>{OpenManager();manager.ShowPlugins();};
+        SettingsGear.Show(anchor,sorting,new Separator(),manage);
+    }
     bool OpenManager(){
         ctx.API.HideMainWindow();
         if(manager==null){
@@ -132,9 +146,11 @@ public sealed class Main : IAsyncPlugin,IContextMenu,IDisposable {
         }
         int score=90000;
         foreach(var f in FileSearch.Search(text,sort,token)){
-            var p=f.path;var row=Item(Path.GetFileName(p) is string name && name.Length>0?name:p,(f.detail.Length>0?f.detail+" · ":"")+p,()=>{
-                Process.Start(new ProcessStartInfo(p){UseShellExecute=true});FileSearch.Everything_IncRunCountFromFileNameW(p);return true;
-            },score-=100,(p,text));row.IcoPath=p;r.Add(row);
+            var p=f.path;
+            var file=new FileHit(p);
+            var row=Item(Path.GetFileName(p) is string name && name.Length>0?name:p,(f.detail.Length>0?f.detail+" · ":"")+p,
+                file.Open,score-=100,file);
+            row.IcoPath=p;r.Add(row);
         }
         return r;
     }
@@ -167,8 +183,11 @@ public sealed class Main : IAsyncPlugin,IContextMenu,IDisposable {
         var menu=new List<Result>();
         if(r.ContextData is Clip c)menu.Add(Item("仅复制","写入系统剪贴板",()=>Restore(c,false)));
         if(r.ContextData is Bookmark b)menu.Add(Item("复制 Markdown 链接",b.Title,()=>{Clipboard.SetText("["+b.Title.Replace("]","\\]")+"](<"+b.Url.Replace(">","%3E")+">)");return true;}));
-        if(r.ContextData is ValueTuple<string,string> file){
-            foreach(var s in FileSearch.Sorts.Keys)menu.Add(Item("按"+s+"排序",sort==s?"当前排序":"",()=>{Save(s,null);ctx.API.BackToQueryResults();return Go("find "+file.Item2);}));
+        if(r.ContextData is FileHit file){
+            menu.Add(Item("立即打开",file.Path,file.Open));
+            menu.Add(Item("打开所在文件夹",file.Path,file.Reveal));
+            if(!Directory.Exists(file.Path))menu.Add(Item("打开方式…","选择用于打开此文件的应用",file.OpenWith));
+            menu.Add(Item("属性",file.Path,file.Properties));
         }
         return menu;
     }
