@@ -37,7 +37,7 @@ internal sealed class LauncherFrame : IDisposable {
         frame = border;
         header = query;
         if(window.FindName("ResultListBox") is ListBox results)
-            fileMenu=new FileResultMenu(results,fileActions,hide);
+            fileMenu=new FileResultMenu(window,results,fileActions,hide);
         grip = new Border {
             Width = 34, Height = 3, CornerRadius = new CornerRadius(2),
             Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,

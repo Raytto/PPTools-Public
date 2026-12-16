@@ -8,18 +8,21 @@ using Flow.Launcher.Plugin;
 
 namespace PpTools {
 internal sealed class FileResultMenu : IDisposable {
+    readonly Window window;
     readonly ListBox list;
     readonly Func<Result,List<Result>> actions;
     readonly Action hide;
     Result pressed;
     ContextMenu popup;
 
-    internal FileResultMenu(ListBox list, Func<Result,List<Result>> actions, Action hide) {
+    internal FileResultMenu(Window window, ListBox list, Func<Result,List<Result>> actions, Action hide) {
+        this.window = window;
         this.list = list;
         this.actions = actions;
         this.hide = hide;
-        list.PreviewMouseDown += Down;
-        list.PreviewMouseUp += Up;
+        // Intercept during tunneling, before Flow's result control enters its action page.
+        window.PreviewMouseDown += Down;
+        window.PreviewMouseUp += Up;
     }
 
     Result Hit(MouseButtonEventArgs e, out ListBoxItem row) {
@@ -58,8 +61,8 @@ internal sealed class FileResultMenu : IDisposable {
     }
 
     public void Dispose() {
-        list.PreviewMouseDown -= Down;
-        list.PreviewMouseUp -= Up;
+        window.PreviewMouseDown -= Down;
+        window.PreviewMouseUp -= Up;
         if (popup != null) popup.IsOpen = false;
     }
 }
